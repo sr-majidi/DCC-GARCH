@@ -3,10 +3,11 @@ Monte Carlo study of the DCC estimators
 
 Data-generating process: univariate GARCH(1,1) with (omega, a, b) = (0.01, 0.05, 0.9) for every asset, scalar DCC with
 (alpha, beta) = (0.05, 0.93), Gaussian innovations, single-factor correlation matrix S (drawn once per N and held fixed
-across replications). T + BURNIN observations are simulated and the first BURNIN are discarded.
+across replications). BURNIN + T + 1 observations are simulated and the first BURNIN are discarded; the models are
+estimated on the next T, and the last one is held out.
 Estimators: {full, composite} likelihood x {sample, linear shrinkage, non-linear shrinkage} correlation target.
-Loss: average over the last LOSS_OBS observations of L(H_hat_t, H_t), with H_hat_t the in-sample conditional covariance
-implied by the fitted model and H_t the true one (all estimators are scored in one pass, so H_t is factorized once).
+Loss: out of sample, one value per replication: L(H_hat_{T+1}, H_{T+1}), with H_hat_{T+1} the one-step-ahead forecast of the
+fitted model and H_{T+1} the true conditional covariance. It is averaged across replications in summary.csv.
 
 Output: OUT/results.csv  one row per replication x estimator (alpha, beta, loss, converged, fit_sec), appended after every
                          replication, so an interrupted run resumes where it stopped
@@ -37,16 +38,15 @@ from src.utils.pl_proc import init_worker
 OUT = ROOT / 'data' / 'monte_carlo'
 SIZES = (100, 500, 1000)
 TOTAL_REPS = 100_000                    # number of replications for each N is TOTAL_REPS / N
-T, BURNIN, LOSS_OBS = 1250, 500, 252
+T, BURNIN = 1250, 500
 DCC_PARAMS = np.array([0.05, 0.93])
 GARCH_PARAMS = np.array([0.01, 0.05, 0.9])
 LIKELIHOODS = ('mle', 'mscle')
 TARGETS = ('sample', 'linear', 'nls')   # 'nls' needs MATLAB (QuEST); remove it from this list to skip it
 SEED = 1776   #
-LOOSE_TOL_FROM_N = 800                  # panels with N >= 800 use the looser SLSQP tolerance 1e-4
-QUEST_DIR = ROOT / 'src' / 'modules' / 'QuEST_v027'
-WORKERS = 4                             # parallel worker processes, one replication each (a worker with 'nls' starts a MATLAB engine)
-THREADS_PER_WORKER = max(1, (os.cpu_count() or 1) // WORKERS)   # BLAS threads inside each worker
+TOL = None                              # SLSQP tolerance of the DCC step, all N; None = SciPy's default (ftol = 1e-6)
+WORKERS = 36                            # parallel worker processes, one replication each: one per physical core
+THREADS_PER_WORKER = 1                  # BLAS threads inside each worker; WORKERS x this should not exceed the physical cores
 
 @lru_cache(maxsize=None)
 def correlation_matrix(size):
@@ -56,7 +56,8 @@ def correlation_matrix(size):
 def replication(size, rep):
     """Simulate one data set, fit the six estimators and score them. Returns one dict per estimator."""
     sim = DCC()
-    X = sim.simulate(T, size, BURNIN, correlation_matrix(size), DCC_PARAMS, GARCH_PARAMS, rng=np.random.default_rng([SEED, size, rep]))
+    X = sim.simulate(T + 1, size, BURNIN, correlation_matrix(size), DCC_PARAMS, GARCH_PARAMS, rng=np.random.default_rng([SEED, size, rep]))
+    X_est = X[:T]                                                            # estimation sample; day T+1 is held out
     cache, fits = {}, {}
     for target in TARGETS:
         for likelihood in LIKELIHOODS:
@@ -64,23 +65,22 @@ def replication(size, rep):
             model = DCC(likelihood=likelihood, target=make_target(target, cache))
             with warnings.catch_warnings():
                 warnings.simplefilter('ignore')
-                model.fit(X, tol=1e-4 if size >= LOOSE_TOL_FROM_N else None)
+                model.fit(X_est, tol=TOL)
             fits[(likelihood, target)] = (model, time.perf_counter() - t0)
 
-    start = T - LOSS_OBS
-    estimated = {k: m.iter_cond_cov(start) for k, (m, _) in fits.items()}   # H_hat_t, t >= start
-    total = dict.fromkeys(fits, 0.0)
-    for _, H in sim.iter_true_cov(start):                                    # true H_t, t >= start
-        factors = true_cov_factors(H)
-        for k, it in estimated.items():
-            H_hat = next(it)[1]
-            try:
-                total[k] += EC_loss(H_hat, H, factors)
-            except np.linalg.LinAlgError:                                    # H_hat not positive definite
-                total[k] = np.nan
-    return [dict(size=size, rep=rep, likelihood=k[0], target=k[1], alpha=m.params_[0], beta=m.params_[1],
-                 loss=total[k] / LOSS_OBS, converged=bool(m.opt_.success), fit_sec=sec)
-            for k, (m, sec) in fits.items()]
+    _, H = next(sim.iter_true_cov(T))                                        # true H_{T+1}
+    factors = true_cov_factors(H)                                            # shared by all estimators
+    X_next = np.vstack([X_est, np.zeros(size)])                              # dummy row: H_{T+1} only uses data up to T
+    rows = []
+    for (likelihood, target), (model, sec) in fits.items():
+        _, H_hat = next(model._iter_cov(X_next, start=T))                    # one-step-ahead forecast
+        try:
+            loss = EC_loss(H_hat, H, factors)
+        except np.linalg.LinAlgError:                                        # H_hat not positive definite
+            loss = np.nan
+        rows.append(dict(size=size, rep=rep, likelihood=likelihood, target=target, alpha=model.params_[0],
+                         beta=model.params_[1], loss=loss, converged=bool(model.opt_.success), fit_sec=sec))
+    return rows
 
 
 def summarize():
