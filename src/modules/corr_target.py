@@ -23,7 +23,7 @@ def nls_matrix(eps):
     global _matlab_engine
     import matlab.engine
     if _matlab_engine is None:
-        _matlab_engine = matlab.engine.start_matlab()
+        _matlab_engine = matlab.engine.start_matlab('-singleCompThread')    # one thread: each worker has its own engine
         _matlab_engine.addpath(_matlab_engine.genpath(str(QUEST_DIR)), nargout=0)
     return np.asarray(_matlab_engine.QuESTimate(matlab.double(eps), 0.0, nargout=9)[0])
 
