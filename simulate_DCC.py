@@ -45,8 +45,8 @@ LIKELIHOODS = ('mle', 'mscle')
 TARGETS = ('sample', 'linear', 'nls')   # 'nls' needs MATLAB (QuEST); remove it from this list to skip it
 SEED = 1776   #
 TOL = None                              # SLSQP tolerance of the DCC step, all N; None = SciPy's default (ftol = 1e-6)
-WORKERS = 36                            # parallel worker processes, one replication each: one per physical core
-THREADS_PER_WORKER = 1                  # BLAS threads inside each worker; WORKERS x this should not exceed the physical cores
+WORKERS = 72                            # parallel worker processes, one replication each: one per hardware thread (best server benchmark)
+THREADS_PER_WORKER = 1                  # BLAS threads inside each worker
 
 @lru_cache(maxsize=None)
 def correlation_matrix(size):
