@@ -24,7 +24,7 @@ from src.utils.pl_proc import init_worker
 # ====================================================================================================================
 ROOT = Path(__file__).resolve().parent
 UNIVERSE = ROOT / 'data' / 'universe'
-OUT = ROOT / 'data' / 'estimates'
+OUT = ROOT / 'results' / 'estimates'
 SIZES = (100, 500, 1000)
 LIKELIHOODS = ('mle', 'mscle')
 TARGETS = ('sample', 'linear', 'nls')      # 'nls' needs MATLAB (QuEST); remove it from this list to skip it
