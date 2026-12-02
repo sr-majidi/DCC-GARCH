@@ -231,6 +231,7 @@ class DCC:
     def _target_matrix(self, eps):
         ### TODO: scale the diagonal entries of the correlation matrices
         if callable(self.target):
+            ## !NOTE: eps is T by N as required by the QUESTimate function
             return np.asarray(self.target(eps), dtype=float)
         T, N = eps.shape
         S = eps.T @ eps / T
