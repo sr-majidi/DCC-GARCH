@@ -35,14 +35,14 @@ from src.modules.corr_target import make_target
 from src.utils.pl_proc import init_worker
 
 # ------------------------------------------------ settings
-OUT = ROOT / 'data' / 'monte_carlo'
+OUT = ROOT / 'results' / 'monte_carlo'
 SIZES = (100, 500, 1000)
 TOTAL_REPS = 100_000                    # number of replications for each N is TOTAL_REPS / N
 T, BURNIN = 1250, 500
 DCC_PARAMS = np.array([0.05, 0.93])
 GARCH_PARAMS = np.array([0.01, 0.05, 0.9])
 LIKELIHOODS = ('mle', 'mscle')
-TARGETS = ('sample', 'linear', 'nls')   # 'nls' needs MATLAB (QuEST); remove it from this list to skip it
+TARGETS = ('sample', 'linear', 'nls')   # 'nls' needs MATLAB (QuEST)
 SEED = 1776   #
 TOL = None                              # SLSQP tolerance of the DCC step, all N; None = SciPy's default (ftol = 1e-6)
 WORKERS = 72                            # parallel worker processes, one replication each: one per hardware thread (best server benchmark)
