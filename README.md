@@ -21,3 +21,6 @@ The first step is straightforward as it involves the estimation of univariate GA
 The estimation of the unconditional correlation matrix of the standardized residuals in the second step is based on the shrinkage estimation methodology developed by Ledoit and Wolf. Both the linear and non-linear shrinkage estimators are considered.
 
 The third step 
+
+## License
+This product is licensed under the GNU General Public License v3.0. See the [LICENSE](LICENSE) file for details.
