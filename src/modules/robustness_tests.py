@@ -26,7 +26,7 @@ from src.modules.bootstrap_params import bootstrap_block_size
 from src.utils.pl_proc import init_worker
 
 # ------------------------------------------------ settings
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent[2]
 OUT = ROOT / 'results' / 'portfolios'
 SIZES = (100, 500, 1000)
 PORTFOLIOS = ('gmv', 'gmv_lo', 'mom', 'mom_lo')
