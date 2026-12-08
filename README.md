@@ -66,21 +66,18 @@ Needed for the shrinkage estiamtors:
 - [`Optimization Toolbox`](https://www.mathworks.com/products/optimization.html)
 
 ## References
-- Andrews, D. W. K. (1991). [Heteroskedasticity and autocorrelation consistent covariance matrix estimation](http://www.jstor.org/stable/2938229). *Econometrica*, 59(3), 817–858.
-- Andrews, D. W. K., & Monahan, J. C. (1992). [An improved heteroskedasticity and autocorrelation consistent covariance matrix estimator](http://www.jstor.org/stable/2951574). *Econometrica*, 60(4), 953–966.
 - Bollerslev, T. (1986). [Generalized autoregressive conditional heteroskedasticity](https://doi.org/10.1016/0304-4076(86)90063-1). *Journal of Econometrics*, 31(3), 307–327.
 - Engle, R. F. (2002). [Dynamic conditional correlation: A simple class of multivariate generalized autoregressive conditional heteroskedasticity models](http://www.jstor.org/stable/1392121). *Journal of Business & Economic Statistics*, 20(3), 339–350.
 - Engle, R. F., Ledoit, O., & Wolf, M. (2019). [Large dynamic covariance matrices](https://doi.org/10.1080/07350015.2017.1345683). *Journal of Business & Economic Statistics*, 37(2), 363–375.
 - Jegadeesh, N., & Titman, S. (1993). [Returns to buying winners and selling losers: Implications for stock market efficiency](https://doi.org/10.1111/j.1540-6261.1993.tb04702.x). *The Journal of Finance*, 48(1), 65–91.
-- Ledoit, O., & Wolf, M. (2004). [A well-conditioned estimator for large-dimensional covariance matrices](https://doi.org/10.1016/S0047-259X(03)00096-4). *Journal of Multivariate Analysis*, 88(2), 365–411.
 - Ledoit, O., & Wolf, M. (2011). Robust performance hypothesis testing with the variance. *Wilmott Magazine*, 55, 86–89.
-- Ledoit, O., & Wolf, M. (2012). [Nonlinear shrinkage estimation of large-dimensional covariance matrices](https://doi.org/10.1214/12-AOS989). *The Annals of Statistics*, 40(2), 1024–1060.
-- Ledoit, O., & Wolf, M. (2015). [Spectrum estimation: A unified framework for covariance matrix estimation and PCA in large dimensions](https://doi.org/10.1016/j.jmva.2015.04.006). *Journal of Multivariate Analysis*, 139, 360–384.
 - Ledoit, O., & Wolf, M. (2017). [Numerical implementation of the QuEST function](https://doi.org/10.1016/j.csda.2017.06.004). *Computational Statistics & Data Analysis*, 115, 199–223.
 - Pakel, C., Shephard, N., Sheppard, K., & Engle, R. F. (2021). [Fitting vast dimensional time-varying covariance models](https://doi.org/10.1080/07350015.2020.1713795). *Journal of Business & Economic Statistics*, 39(3), 652–668.
 - Patton, A., Politis, D. N., & White, H. (2009). [Correction to "Automatic block-length selection for the dependent bootstrap"](https://doi.org/10.1080/07474930802459016). *Econometric Reviews*, 28(4), 372–375.
 - Politis, D. N., & Romano, J. P. (1991). [A circular block-resampling procedure for stationary data](https://purl.stanford.edu/xh812zd4638). Technical report, Department of Statistics, Stanford University.
 - Politis, D. N., & White, H. (2004). Automatic block-length selection for the dependent bootstrap. *Econometric Reviews*, 23(1), 53–70.
+- Sheppard, K. (2025). *bashtage/arch* (Version 8.0.0) [Software]. Zenodo. https://doi.org/10.5281/zenodo.593254
+
 
 ## License
 This product is licensed under the GNU General Public License v3.0. See the [LICENSE](LICENSE) file for details.
