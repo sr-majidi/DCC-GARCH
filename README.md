@@ -27,7 +27,7 @@ The third step involves the estimation of the parameters of the DCC model via ma
   2. Considering only the contiguous pairs which results in $`K=N-1`$ total pairs.
 Alternatively, it is possible to consider the full-information maximum likelihood estimator with $`N \times N`$ conditional covariance matrices in the likelihood function.
 
-The repository also includes an additional fourth step in which after having obtained the estimates of the conditional covariance matrix at each re-balancing, $`\widehat{H}_t`$, date the objective function of the portfolio choice problem defined as:
+The repository also includes an additional fourth step in which after having obtained the estimates of the conditional covariance matrix at each re-balancing date, $`\widehat{H}_t`$, the optimization problem regarding the portfolio choice problem defined as:
 ```math
                     \min_{w_t} w_t^\prime \, \widehat{H}_t \, w_t  \quad \text{subject to} \quad w_t \in \mathcal{W},
 ```
