@@ -22,7 +22,16 @@ The first step is straightforward as it involves the estimation of univariate GA
 
 The estimation of the unconditional correlation matrix of the standardized residuals in the second step is based on the shrinkage estimation methodology developed by Ledoit and Wolf. Both the linear and non-linear shrinkage estimators are considered.
 
-The third step 
+The third step involves the estimation of the parameters of the DCC model via maximum likelihood. The objective function in the maximum likelihood estimation of the model parameters in the third step in the MCLE method is obtained by taking the sample average of the bivariate log-likelihoods of 2-dimensional pairs of asset subsets in the dataset. The options for choosing the asset subsets are:
+  1. Considering all possible 2-dimensional pairs of the asset subsets $`\binom{N}{2}`$ which results in $`K=\frac{N!}{(N-2)!\times 2}`$ total pairs where $`N`$ is the dimension of the dataset.
+  2. Considering only the contiguous pairs which results in $`K=N-1`$ total pairs.
+Alternatively, it is possible to consider the full-information maximum likelihood estimator with $`N \times N`$ conditional covariance matrices in the likelihood function.
+
+The repository also includes an additional fourth step in which after having obtained the estimates of the conditional covariance matrix at each re-balancing, $`\widehat{H}_t`$, date the objective function of the portfolio choice problem defined as
+```math
+                    \min_{w_t} w_t^\prime \, \widehat{H}_t \, w_t  \quad \text{subject to} \quad w_t \in \mathcal{W}
+```
+is solved to obtain the optimal portfolio weights $`w_t`$.
 
 ## License
 This product is licensed under the GNU General Public License v3.0. See the [LICENSE](LICENSE) file for details.
