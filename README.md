@@ -40,5 +40,14 @@ where $`\mathcal{W}`$ denotes the set of constraints that the vector of portfoli
 >
 >To use the MATLAB code for the shrinkage estimation of the unconditional correlation matrix it is necessary to have the MATLAB Engine API for Python installed on the system. See the [Requirements](#requirements) section for the list of required packages.
 
+## Installation
+```bash
+git clone https://github.com/sr-majidi/DCC-GARCH.git
+cd DCC-GARCH
+python -m venv .venv
+source .venv/bin/activate  # on Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+```
+
 ## License
 This product is licensed under the GNU General Public License v3.0. See the [LICENSE](LICENSE) file for details.
