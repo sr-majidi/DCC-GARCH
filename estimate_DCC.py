@@ -29,9 +29,9 @@ SIZES = (100, 500, 1000)
 LIKELIHOODS = ('mle', 'mscle')
 TARGETS = ('sample', 'linear', 'nls')      # 'nls' needs MATLAB (QuEST); remove it from this list to skip it
 QUEST_DIR = ROOT / 'src' / 'modules' / 'QuEST_v027'
-LOOSE_TOL_FROM_N = 800                     # panels with N >= 800 use the looser SLSQP tolerance 1e-4
-WORKERS = 4                                # parallel worker processes (each 'nls' worker starts its own MATLAB engine)
-THREADS_PER_WORKER = max(1, (os.cpu_count() or 1) // WORKERS)   # BLAS threads inside each worker
+TOL = None                                 # SLSQP tolerance of the DCC step, all N; None = SciPy's default (ftol = 1e-6)
+WORKERS = 72                               # parallel worker processes: one per hardware thread of the server
+THREADS_PER_WORKER = 1                     # BLAS threads inside each worker
 
 def fit_task(task):
     """One data set (date x size x target): fit the requested likelihoods, save the forecasts, return the params rows."""
@@ -47,7 +47,7 @@ def fit_task(task):
             model = DCC(likelihood=likelihood, target=make_target(target, cache))
             with warnings.catch_warnings():
                 warnings.simplefilter('ignore')
-                model.fit(X, tol=1e-4 if size >= LOOSE_TOL_FROM_N else None)
+                model.fit(X, tol=TOL)
             # one-step-ahead forecast: filter through one extra (dummy) day and take the last matrix
             T = X.shape[0]
             H = next(h for _, h in model._iter_cov(np.vstack([X, np.zeros((1, size))]), start=T))
