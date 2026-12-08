@@ -4,13 +4,16 @@ import time
 import hashlib
 import warnings
 
+import sys
 from pathlib import Path
 from concurrent.futures import ProcessPoolExecutor, as_completed
 import os
 
-from src.models.DCC import DCC
-from src.modules.corr_target import make_target
-from src.utils.pl_proc import init_worker
+ROOT = Path(__file__).resolve().parents[1]     # scripts/ -> repository root
+sys.path.insert(0, str(ROOT))
+from src.models.DCC import DCC                      # noqa: E402
+from src.modules.corr_target import make_target     # noqa: E402
+from src.utils.pl_proc import init_worker           # noqa: E402
 
 # ====================================================================================================================
 # Estimation of the DCC models on the universe files
@@ -22,7 +25,6 @@ from src.utils.pl_proc import init_worker
 #     period) to  OUT/forecasts/H_<date>_N<size>_<likelihood>_<target>.csv  (rows and columns = PERMNO).
 # Fits that already have a row in the params estimate file are skipped, so the run can be stopped and restarted at any time.
 # ====================================================================================================================
-ROOT = Path(__file__).resolve().parent
 UNIVERSE = ROOT / 'data' / 'universe'
 OUT = ROOT / 'results' / 'estimates'
 SIZES = (100, 500, 1000)

@@ -16,17 +16,19 @@ The p-values are not adjusted for multiple testing.
 Output: OUT/sd_tests.csv   one row per comparison
 """
 import os
+import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from src.modules.bootstrap_params import bootstrap_block_size
-from src.utils.pl_proc import init_worker
+ROOT = Path(__file__).resolve().parents[1]     # scripts/ -> repository root
+sys.path.insert(0, str(ROOT))
+from src.modules.bootstrap_params import bootstrap_block_size   # noqa: E402
+from src.utils.pl_proc import init_worker                       # noqa: E402
 
 # ------------------------------------------------ settings
-ROOT = Path(__file__).resolve().parent[2]
 OUT = ROOT / 'results' / 'portfolios'
 SIZES = (100, 500, 1000)
 PORTFOLIOS = ('gmv', 'gmv_lo', 'mom', 'mom_lo')

@@ -26,7 +26,7 @@ import numpy as np
 import pandas as pd
 import hashlib
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]     # scripts/ -> repository root
 sys.path.insert(0, str(ROOT))
 from src.models.DCC import DCC                                                 # noqa: E402
 from src.modules.EC_loss import EC_loss, true_cov_factors

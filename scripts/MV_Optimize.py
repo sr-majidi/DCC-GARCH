@@ -17,6 +17,7 @@ Output: OUT/weights/w_<date>_N<size>_<likelihood>_<target>.csv   weights (existi
 All estimators of a size are compared on the same dates: those for which every forecast is available.
 """
 import os
+import sys
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
@@ -26,10 +27,11 @@ import pandas as pd
 from scipy import sparse
 from scipy.linalg import cho_factor, cho_solve
 
-from src.utils.pl_proc import init_worker
+ROOT = Path(__file__).resolve().parents[1]     # scripts/ -> repository root
+sys.path.insert(0, str(ROOT))
+from src.utils.pl_proc import init_worker  # noqa: E402
 
 # ------------------------------------------------ settings
-ROOT = Path(__file__).resolve().parent
 UNIVERSE = ROOT / 'data' / 'universe'
 FORECASTS = ROOT / 'results' / 'estimates' / 'forecasts'
 OUT = ROOT / 'results' / 'portfolios'

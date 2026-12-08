@@ -6,7 +6,7 @@ from pathlib import Path
 def ret_filter(r, max_jump, max_stale):
     pass
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]     # scripts/ -> repository root
 SP500_FILE = ROOT / 'data' / 'sp500.csv'
 NASDAQ_FILE = ROOT / 'data' / 'nasdaq_composite.csv'
 OUT = ROOT / 'data' / 'universe'
