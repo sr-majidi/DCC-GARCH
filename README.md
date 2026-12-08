@@ -31,7 +31,14 @@ The repository also includes an additional fourth step in which after having obt
 ```math
                     \min_{w_t} w_t^\prime \, \widehat{H}_t \, w_t  \quad \text{subject to} \quad w_t \in \mathcal{W},
 ```
-where $`\mathcal{W}`$ denotes the set of constraints that the vector of portfolio weights $`w_t`$ must satisfy is solved to obtain the optimal portfolio weights $`w_t`$.
+where $`\mathcal{W}`$ denotes the set of constraints that the vector of portfolio weights $`w_t`$ must satisfy, is solved to obtain the optimal portfolio weights $`w_t`$.
+
+>[!NOTE]
+>Currently only the Gaussian likelihood function is implemented for the estimation of the parameters of the univariate GARCH processes and the parameters of the DCC model.
+>
+>Shrinkage estimation of the unconditional correlation matrix of the standardized returns relies on the MATLAB code developed by Olivier Ledoit and Michael Wolf which can be found both in the repository source files under /src/ and on Michael Wolf's web page at: [Link to Michael Wolf's web page at UZH](https://www.econ.uzh.ch/dam/jcr:7d6d2a27-c1c2-4173-a082-b0b5778b9366/QuEST_v027.zip).
+>
+>To use the MATLAB code for the shrinkage estimation of the unconditional correlation matrix it is necessary to have the MATLAB Engine API for Python installed on the system. See the [Requirements](#requirements) section for the list of required packages.
 
 ## License
 This product is licensed under the GNU General Public License v3.0. See the [LICENSE](LICENSE) file for details.
