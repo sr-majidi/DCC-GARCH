@@ -49,5 +49,21 @@ source .venv/bin/activate  # on Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
+## Requirements
+- [`numpy>=2.3.0`](https://numpy.org/)
+- [`pandas>=2.3.0`](https://pandas.pydata.org/)
+- [`scipy>=1.16.0`](https://scipy.org/)
+- [`statsmodels>=0.14.0`](https://www.statsmodels.org/)
+- [`threadpoolctl>=3.5.0`](https://github.com/joblib/threadpoolctl)
+- [`osqp>=1.0.0`](https://osqp.org/)
+>[!NOTE]
+>The package matlabengine is required for importing the QuEST function's MATLAB scripts into Python.
+- [`matlabengine==24.2.*`](https://pypi.org/project/matlabengine/)
+
+### MATLAB
+Needed for the shrinkage estiamtors:
+- [`MATLAB R2024b`](https://www.mathworks.com/products/matlab.html)
+- [`Optimization Toolbox`](https://www.mathworks.com/products/optimization.html)
+
 ## License
 This product is licensed under the GNU General Public License v3.0. See the [LICENSE](LICENSE) file for details.
