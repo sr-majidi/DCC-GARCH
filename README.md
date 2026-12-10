@@ -6,7 +6,7 @@ Large-Dimensional Multivariate DCC-GARCH Models with Correlation Targeting in Py
 - [Installation](#installation)
 - [Workflow](#workflow)
 - [Usage Example](#usage-example)
-- [Models](#models)
+- [DCC Class](#dcc-class)
 - [Modules](#modules)
 - [Scripts in Main](#scripts-in-main)
 - [Requirements](#requirements)
@@ -22,8 +22,8 @@ The first step is straightforward as it involves the estimation of univariate GA
 
 The estimation of the unconditional correlation matrix of the standardized residuals in the second step is based on the shrinkage estimation methodology developed by Ledoit and Wolf. Both the linear and non-linear shrinkage estimators are considered.
 
-The third step involves the estimation of the parameters of the DCC model via maximum likelihood. The objective function in the maximum likelihood estimation of the model parameters in the third step in the MCLE method is obtained by taking the sample average of the bivariate log-likelihoods of 2-dimensional pairs of asset subsets in the dataset. The options for choosing the asset subsets are:
-  1. Considering all possible 2-dimensional pairs of the asset subsets $`\binom{N}{2}`$ which results in $`K=\frac{N!}{(N-2)!\times 2}`$ total pairs where $`N`$ is the dimension of the dataset.
+The third step involves the estimation of the parameters of the DCC model via maximum likelihood. The objective function in the maximum likelihood estimation of the model parameters in the third step in the MCLE method is obtained by taking the sample average of the bivariate log-likelihoods of pairs 2-dimensional asset subsets in the dataset. The options for choosing the asset subsets are:
+  1. Considering all possible pairs of 2-dimensional asset subsets $`\binom{N}{2}`$ which results in $`K=\frac{N!}{(N-2)!\times 2}`$ total pairs where $`N`$ is the dimension of the dataset.
   2. Considering only the contiguous pairs which results in $`K=N-1`$ total pairs.
 Alternatively, it is possible to consider the full-information maximum likelihood estimator with $`N \times N`$ conditional covariance matrices in the likelihood function.
 
@@ -48,6 +48,27 @@ python -m venv .venv
 source .venv/bin/activate  # on Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
+
+## DCC Class
+The DCC Class holds the main functions for the definition and estimation of DCC-GARCH models. It is imported from `src.models.DCC`.
+```python
+from src.models.DCC import DCC
+
+class DCC(likelihood: str | None = 'mle',
+          target: str or callable | None = 'sample',
+          dist: str | None = 'normal')
+```
+The class instance takes three inputs:
+1. `likelihood`: This is a string indicating the likelihood method to be used for the estimation of the DCC model. The options are:
+        - `mle`: Full-information maximum likelihood estimation.
+        - `mcle`: Composite maximum likelihood method based on all pairs of 2-dimensional asset subsets.
+        - `mscle`: Composite maximum likelihood method based on contiguous pairs of 2-dimensional asset subsets.
+>[!NOTE]
+>The likelihood method specified will only affect the likelihood method used for the estimation of the parameters of the DCC model. The univaraite conditional variances of the individual return series are modeled as GARCH(1,1) processes and the models are estimated via maximum likelihood with the Gaussian likelihood function.
+
+2. `target`: This input parameter can either be a string or a callable function that 
+
+
 
 ## Requirements
 - [`numpy>=2.3.0`](https://numpy.org/)
