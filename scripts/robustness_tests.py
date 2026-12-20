@@ -13,7 +13,10 @@ Comparisons, for every size and portfolio:
     benchmark    each of the six estimators against the equally weighted portfolio
 The p-values are not adjusted for multiple testing.
 
-Output: OUT/sd_tests.csv   one row per comparison
+Output: OUT/sd_tests.csv      one row per comparison; `block` is the block length used for its family (the largest
+                              estimate over the series of the family), `block_pair` the estimate from the comparison's
+                              own two series and their squares
+        OUT/block_sizes.csv   the estimated block length of every series (returns and squared returns) of every family
 """
 import os
 import sys
@@ -88,10 +91,19 @@ def test_family(task):
     R = daily.to_numpy(float)
     if not np.isfinite(R).all():
         print(f'N={size} {portfolio} {family}: SKIPPED (missing returns)', flush=True)
-        return []
+        return [], pd.DataFrame()
     T = len(R)
-    block_sizes = bootstrap_block_size(pd.DataFrame(np.column_stack([R, R ** 2])))
-    block = max(int(np.ceil(block_sizes['Circular Bootstrap'].max())), 1)
+    labels = [(name, kind) for kind in ('return', 'squared return') for name in names]
+    block_sizes = bootstrap_block_size(pd.DataFrame(np.column_stack([R, R ** 2]), columns=range(2 * len(names))))
+    block_sizes.index = pd.MultiIndex.from_tuples(labels, names=['series', 'kind'])
+    circular = block_sizes['Circular Bootstrap']
+    block = max(int(np.ceil(circular.max())), 1)
+    block_table = block_sizes.reset_index().rename(columns={'Stationary Bootstrap': 'stationary', 'Circular Bootstrap': 'circular',
+                                                            'Moving-Blocks Bootstrap': 'moving_blocks'})
+    block_table.insert(0, 'family', family)
+    block_table.insert(0, 'portfolio', portfolio)
+    block_table.insert(0, 'size', size)
+    block_table['used'] = block
     blocks = int(round(T / block))
     n = blocks * block
 
@@ -123,10 +135,15 @@ def test_family(task):
     p_values = np.mean(np.abs(t_star) >= np.abs(t), axis=0)
 
     sd = daily.std() * np.sqrt(252)
-    print(f'N={size} {portfolio:7s} {family:10s} block {block:3d}  p: ' + ' '.join(f'{p:.3f}' for p in p_values), flush=True)
-    return [dict(size=size, portfolio=portfolio, family=family, a=a, b=b, sd_a=sd[a], sd_b=sd[b],
-                 log_sd_ratio=delta[h], se=se[h], t_stat=t[h], p_boot=p_values[h], block=block, reps=REPS, n_days=T)
-            for h, (a, b) in enumerate(pairs)]
+    rows = []
+    for h, (a, b) in enumerate(pairs):
+        own = circular[[a, b]].max()                                           # the pair's own estimate
+        rows.append(dict(size=size, portfolio=portfolio, family=family, a=a, b=b, sd_a=sd[a], sd_b=sd[b],
+                         log_sd_ratio=delta[h], se=se[h], t_stat=t[h], p_boot=p_values[h], block=block,
+                         block_pair=own, reps=REPS, n_days=T))
+    print(f'N={size} {portfolio:7s} {family:10s} block {block:3d} (own: ' + ' '.join(f'{r["block_pair"]:.1f}' for r in rows)
+          + ')  p: ' + ' '.join(f'{p:.3f}' for p in p_values), flush=True)
+    return rows, block_table
 
 
 def main():
@@ -134,9 +151,16 @@ def main():
     tasks = [(s, p, f) for s in sizes for p in PORTFOLIOS for f in families(p)]
     print(f'sizes {sizes}: {len(tasks)} families, {REPS} bootstrap replications each', flush=True)
     with ProcessPoolExecutor(WORKERS, initializer=init_worker, initargs=(1,)) as pool:
-        rows = [row for result in pool.map(test_family, tasks) for row in result]
-    pd.DataFrame(rows).to_csv(OUT / 'sd_tests.csv', index=False)
-    print('written', OUT / 'sd_tests.csv')
+        results = list(pool.map(test_family, tasks))
+    pd.DataFrame([row for rows, _ in results for row in rows]).to_csv(OUT / 'sd_tests.csv', index=False)
+    blocks = pd.concat([table for _, table in results if len(table)], ignore_index=True)
+    blocks.to_csv(OUT / 'block_sizes.csv', index=False)
+    print('written', OUT / 'sd_tests.csv', 'and', OUT / 'block_sizes.csv')
+
+    summary = blocks.groupby(['size', 'portfolio', 'family']).agg(min=('circular', 'min'), max=('circular', 'max'),
+                                                                   used=('used', 'first'))
+    print('\nEstimated circular-bootstrap block lengths (days), over the series of each test family:')
+    print(summary.round(2).to_string())
 
 
 if __name__ == '__main__':
