@@ -46,7 +46,9 @@ class DCC:
     dist : {'normal'}
     """
 
-    def __init__(self, likelihood='mle', target='sample', dist='normal'):
+    def __init__(self, likelihood: str | None = 'mle',
+                 target: str or callable | None = 'sample', 
+                 dist: str | None = 'normal'):
         self.likelihood = string_like(likelihood, 'likelihood', options=('mle', 'mcle', 'mscle'))
         self.target = target if callable(target) else string_like(target, 'target',
                                                                   options=('sample', 'linear'))
