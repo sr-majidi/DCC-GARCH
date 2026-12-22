@@ -9,8 +9,10 @@ Estimators: {full, composite} likelihood x {sample, linear shrinkage, non-linear
 Loss: out of sample, one value per replication: L(H_hat_{T+1}, H_{T+1}), with H_hat_{T+1} the one-step-ahead forecast of the
 fitted model and H_{T+1} the true conditional covariance. It is averaged across replications in summary.csv.
 
-Output: OUT/results.csv  one row per replication x estimator (alpha, beta, loss, converged, fit_sec), appended after every
-                         replication, so an interrupted run resumes where it stopped
+Output: OUT/results.csv  one row per replication x estimator (alpha, beta, loss, converged, nit, nfev, status, fit_sec),
+                         appended after every replication, so an interrupted run resumes where it stopped.
+                         nit and nfev are the iterations and function evaluations of the DCC step; status 9 means that
+                         MAXITER was reached
         OUT/summary.csv  mean, bias and standard deviation of alpha and beta and the mean and sd of the loss, by N and estimator
 """
 import sys
@@ -45,6 +47,7 @@ LIKELIHOODS = ('mle', 'mscle')
 TARGETS = ('sample', 'linear', 'nls')   # 'nls' needs MATLAB (QuEST)
 SEED = 1776   #
 TOL = None                              # SLSQP tolerance of the DCC step, all N; None = SciPy's default (ftol = 1e-6)
+MAXITER = 50                            # cap on the SLSQP iterations of the DCC step; a fit that hits it keeps its last iterate and has converged = False
 WORKERS = 72                            # parallel worker processes, one replication each: one per hardware thread (best server benchmark)
 THREADS_PER_WORKER = 1                  # BLAS threads inside each worker
 
@@ -65,7 +68,7 @@ def replication(size, rep):
             model = DCC(likelihood=likelihood, target=make_target(target, cache))
             with warnings.catch_warnings():
                 warnings.simplefilter('ignore')
-                model.fit(X_est, tol=TOL)
+                model.fit(X_est, tol=TOL, maxiter=MAXITER)
             fits[(likelihood, target)] = (model, time.perf_counter() - t0)
 
     _, H = next(sim.iter_true_cov(T))                                        # true H_{T+1}
@@ -79,7 +82,8 @@ def replication(size, rep):
         except np.linalg.LinAlgError:                                        # H_hat not positive definite
             loss = np.nan
         rows.append(dict(size=size, rep=rep, likelihood=likelihood, target=target, alpha=model.params_[0],
-                         beta=model.params_[1], loss=loss, converged=bool(model.opt_.success), fit_sec=sec))
+                         beta=model.params_[1], loss=loss, converged=bool(model.opt_.success), nit=int(model.opt_.nit),
+                         nfev=int(model.opt_.nfev), status=int(model.opt_.status), fit_sec=sec))
     return rows
 
 
@@ -97,6 +101,9 @@ def summarize():
 def monte_carlo():
     OUT.mkdir(parents=True, exist_ok=True)
     results = OUT / 'results.csv'
+    if results.exists() and 'nit' not in pd.read_csv(results, nrows=0).columns:
+        raise SystemExit(f'{results} was written by an older version without the nit, nfev and status columns; '
+                         'move it away (or add the columns) before running again')
     done = set(map(tuple, pd.read_csv(results)[['size', 'rep']].to_numpy())) if results.exists() else set()
     tasks = [(size, rep) for size in sorted(SIZES, reverse=True) for rep in range(TOTAL_REPS // size)
              if (size, rep) not in done]                                 # slowest (largest N) first

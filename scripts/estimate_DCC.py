@@ -20,7 +20,7 @@ from src.utils.pl_proc import init_worker           # noqa: E402
 #
 # For every est_<date>.csv written by build_universe.py, every panel size, correlation target and likelihood it
 #   * fits the DCC model on the (demeaned) returns of the first `size` columns (= the `size` most liquid stocks),
-#   * appends alpha and beta to  OUT/params.csv,
+#   * appends alpha, beta, converged, nit, nfev, status and fit_sec to  OUT/params.csv,
 #   * saves the one-step-ahead forecast of the conditional covariance matrix H_{t+1} (the first day of the holding
 #     period) to  OUT/forecasts/H_<date>_N<size>_<likelihood>_<target>.csv  (rows and columns = PERMNO).
 # Fits that already have a row in the params estimate file are skipped, so the run can be stopped and restarted at any time.
@@ -32,6 +32,7 @@ LIKELIHOODS = ('mle', 'mscle')
 TARGETS = ('sample', 'linear', 'nls')      # 'nls' needs MATLAB (QuEST); remove it from this list to skip it
 QUEST_DIR = ROOT / 'src' / 'modules' / 'QuEST_v027'
 TOL = None                                 # SLSQP tolerance of the DCC step, all N; None = SciPy's default (ftol = 1e-6)
+MAXITER = 50                               # cap on the SLSQP iterations of the DCC step; a fit that hits it keeps its last iterate and has converged = False
 WORKERS = 72                               # parallel worker processes: one per hardware thread of the server
 THREADS_PER_WORKER = 1                     # BLAS threads inside each worker
 
@@ -49,7 +50,7 @@ def fit_task(task):
             model = DCC(likelihood=likelihood, target=make_target(target, cache))
             with warnings.catch_warnings():
                 warnings.simplefilter('ignore')
-                model.fit(X, tol=TOL)
+                model.fit(X, tol=TOL, maxiter=MAXITER)
             # one-step-ahead forecast: filter through one extra (dummy) day and take the last matrix
             T = X.shape[0]
             H = next(h for _, h in model._iter_cov(np.vstack([X, np.zeros((1, size))]), start=T))
@@ -57,7 +58,8 @@ def fit_task(task):
             pd.DataFrame(H, index=ids, columns=ids).to_csv(OUT / 'forecasts' / f'H_{date}_N{size}_{likelihood}_{target}.csv',
                                                            float_format='%.8g')
             rows.append(dict(date=date, size=size, likelihood=likelihood, target=target, alpha=model.params_[0],
-                             beta=model.params_[1], converged=bool(model.opt_.success), fit_sec=time.perf_counter() - t0))
+                             beta=model.params_[1], converged=bool(model.opt_.success), nit=int(model.opt_.nit),
+                             nfev=int(model.opt_.nfev), status=int(model.opt_.status), fit_sec=time.perf_counter() - t0))
             print(f'{date} N={size} {likelihood}-{target}: alpha={model.params_[0]:.4f} beta={model.params_[1]:.4f} '
                   f'({time.perf_counter() - t0:.0f}s)', flush=True)
         except Exception as err:                # keep going; a failed fit is not in params.csv and is retried next run
@@ -103,6 +105,9 @@ def fit_task(task):
 def estimate():
     (OUT / 'forecasts').mkdir(parents=True, exist_ok=True)
     params_file = OUT / 'params.csv'
+    if params_file.exists() and 'nit' not in pd.read_csv(params_file, nrows=0).columns:
+        raise SystemExit(f'{params_file} was written by an older version without the nit, nfev and status columns; '
+                         'move it away (or add the columns) before running again')
     done = set(map(tuple, pd.read_csv(params_file)[['date', 'size', 'likelihood', 'target']].to_numpy())) \
         if params_file.exists() else set()
     tasks = []
