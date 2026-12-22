@@ -146,7 +146,7 @@ class DCC:
 
 
     ######## Model Estimation
-    def fit(self, endog=None, starting_values=None, method='SLSQP', tol=None, options=None):
+    def fit(self, endog=None, starting_values=None, method='SLSQP', tol=None, options=None, maxiter=None):
         """
         Parameters
         ----------
@@ -160,6 +160,11 @@ class DCC:
             DESCRIPTION. The default is None.
         options : TYPE, optional
             DESCRIPTION. The default is None.
+        maxiter : int, optional
+            Maximum number of iterations of the optimizer of the DCC parameters (alpha, beta); it does not apply to the
+            univariate GARCH fits. The default is None, which uses SciPy's own limit. If the limit is reached the fit is
+            not interrupted: the current iterate is kept, ``opt_.success`` is False and a RuntimeWarning is issued.
+            It takes precedence over ``options['maxiter']``.
 
         Raises
         ------
@@ -222,7 +227,7 @@ class DCC:
             opt = minimize(func, sv, args=args, method=method,
                            bounds=[(_MARGIN, 1 - _MARGIN)] * 2,
                            constraints={'type': 'ineq', 'fun': lambda p: 1 - _MARGIN - p.sum()},
-                           tol=tol, options={} if options is None else options)
+                           tol=tol, options={**(options or {}), **({} if maxiter is None else {'maxiter': maxiter})})
         if not opt.success:
             warnings.warn(f'DCC optimization did not converge: {opt.message}', RuntimeWarning)
 
