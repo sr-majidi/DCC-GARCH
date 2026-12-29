@@ -221,13 +221,27 @@ class DCC:
             if np.any(sv <= 0) or sv.sum() >= 1:
                 raise ValueError('Starting values must satisfy alpha, beta > 0 and alpha + beta < 1.')
 
-        with warnings.catch_warnings():
-            warnings.filterwarnings('ignore', 'Values in x were outside bounds during a minimize step',
-                                    RuntimeWarning)
-            opt = minimize(func, sv, args=args, method=method,
-                           bounds=[(_MARGIN, 1 - _MARGIN)] * 2,
-                           constraints={'type': 'ineq', 'fun': lambda p: 1 - _MARGIN - p.sum()},
-                           tol=tol, options={**(options or {}), **({} if maxiter is None else {'maxiter': maxiter})})
+        def run(x0):
+            with warnings.catch_warnings():
+                warnings.filterwarnings('ignore', 'Values in x were outside bounds during a minimize step',
+                                        RuntimeWarning)
+                return minimize(func, x0, args=args, method=method,
+                                bounds=[(_MARGIN, 1 - _MARGIN)] * 2,
+                                constraints={'type': 'ineq', 'fun': lambda p: 1 - _MARGIN - p.sum()},
+                                tol=tol, options={**(options or {}), **({} if maxiter is None else {'maxiter': maxiter})})
+
+        opt = run(sv)
+        # SLSQP can report success without ever leaving its starting point (or on the 1e10 penalty); that is not an
+        # estimate. Retry from other starting values and keep the first fit that moved to a finite likelihood.
+        for x0 in (np.array([0.01, 0.97]), np.array([0.1, 0.8])):
+            if np.max(np.abs(opt.x - sv)) > 1e-8 and opt.fun < 1e10:
+                break
+            warnings.warn(f'DCC optimization stayed at its starting values {sv}; retrying from {x0}', RuntimeWarning)
+            sv, opt = x0, run(x0)
+        else:
+            if np.max(np.abs(opt.x - sv)) <= 1e-8 or opt.fun >= 1e10:
+                opt.success, opt.message = False, 'optimizer did not move from its starting values'
+
         if not opt.success:
             warnings.warn(f'DCC optimization did not converge: {opt.message}', RuntimeWarning)
 
