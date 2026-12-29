@@ -6,7 +6,7 @@ For every estimation date, size and estimator, the one-step-ahead forecast H of 
     gmv_lo   minimum variance, long only                     w'1 = 1, w >= 0
     mom      minimum variance with a momentum target         w'1 = 1, w'm = mean(m)
     mom_lo   the same, long only                             w'1 = 1, w'm = mean(m), w >= 0
-where m is the compounded return of each stock over days -252, ..., -22 of the estimation window. The benchmark `ew`
+where m is the geometric mean return of each stock over days -252, ..., -22 of the estimation window. The benchmark `ew`
 is the equally weighted portfolio of the same stocks. The weights are set at the estimation date and the number of
 shares is held fixed over the holding period; a stock whose return goes missing stays in cash until the next date.
 
@@ -83,7 +83,7 @@ def weight_task(date, size, likelihood, target):
     H = pd.read_csv(FORECASTS / f'H_{date}_N{size}_{likelihood}_{target}.csv', index_col=0)
     est = pd.read_csv(UNIVERSE / f'est_{date}.csv', index_col=0, usecols=range(size + 1))
     assert list(H.columns) == list(est.columns), 'forecast and universe have different stocks'
-    m = np.prod(1 + est.to_numpy()[-MOM_LONG:-MOM_SKIP], axis=0) - 1
+    m = np.prod(1 + est.to_numpy()[-MOM_LONG:-MOM_SKIP], axis=0) ** (1 / (MOM_LONG - MOM_SKIP)) - 1
     W = pd.DataFrame(portfolio_weights(H.to_numpy(), m), index=pd.Index(est.columns, name='PERMNO'), columns=PORTFOLIOS)
     file = weight_file(date, size, likelihood, target)
     W.to_csv(file.with_suffix('.tmp'))
