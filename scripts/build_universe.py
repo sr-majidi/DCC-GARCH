@@ -7,27 +7,37 @@ def ret_filter(r, max_jump, max_stale):
     pass
 
 ROOT = Path(__file__).resolve().parents[1]     # scripts/ -> repository root
-SP500_FILE = ROOT / 'data' / 'sp500.csv'
-NASDAQ_FILE = ROOT / 'data' / 'nasdaq_composite.csv'
+SP500_FILE = ROOT / 'data' / 'sp500_complete.csv'            # every stock that was ever in the S&P 500, full trading history
+NASDAQ_FILE = ROOT / 'data' / 'nasdaq_complete.csv'          # the stocks listed on Nasdaq on each day
+MEMBERS_FILE = ROOT / 'data' / 'sp500_membership.csv'        # PERMNO, MbrStartDt, MbrEndDt: the S&P 500 membership spells
 OUT = ROOT / 'data' / 'universe'
 FIRST_DATE = '2009-12-18'      # first estimation date (a trading day)
 WINDOW, STEP, HOLD, N = 1250, 21, 21, 1000
 MAX_JUMP = 1.0                 # exclude stocks with a daily |log(1 + r)| above this ...
 MAX_ZERO_RUN = 2               # ... or with more than this many consecutive zero returns
-COLS = ['PERMNO', 'PERMCO', 'USIncFlg', 'DlyCalDt', 'DlyPrc', 'DlyRet', 'DlyVol', 'MbrStartDt', 'MbrEndDt']
+COLS = ['PERMNO', 'PERMCO', 'USIncFlg', 'DlyCalDt', 'DlyPrc', 'DlyRet', 'DlyVol']
 
-def load(path, member_value):
+def load(path, member_value, spells=None):
+    """Daily rows of one file. With `spells` (PERMNO, MbrStartDt, MbrEndDt) a row is a member row only inside one of the
+    stock's spells and carries key 0 otherwise (the history before and after membership is still needed for the returns).
+    Without `spells` every row is a member row: the Nasdaq file lists the Nasdaq stocks of each day."""
     parts = []
-    for ch in pd.read_csv(path, usecols=COLS, parse_dates=['DlyCalDt', 'MbrStartDt', 'MbrEndDt'], na_values=['NA', ''],
+    for ch in pd.read_csv(path, usecols=COLS, parse_dates=['DlyCalDt'], na_values=['NA', ''],
                           dtype={'USIncFlg': str}, chunksize=3_000_000):
-        member = (ch.DlyCalDt >= ch.MbrStartDt) & (ch.DlyCalDt <= ch.MbrEndDt)
+        if spells is None:
+            member = np.ones(len(ch), bool)
+        else:
+            m = ch[['PERMNO', 'DlyCalDt']].reset_index().merge(spells, on='PERMNO', how='left')
+            m['inside'] = (m.DlyCalDt >= m.MbrStartDt) & (m.DlyCalDt <= m.MbrEndDt)
+            member = m.groupby('index').inside.any().reindex(ch.index, fill_value=False).to_numpy()
         parts.append(pd.DataFrame({'date': ch.DlyCalDt, 'id': ch.PERMNO, 'co': ch.PERMCO, 'ret': ch.DlyRet,
                                    'dv': ch.DlyPrc.abs() * ch.DlyVol, 'nonus': (ch.USIncFlg == 'N').astype('float32'),
                                    'key': np.where(member, member_value, 0).astype('float32')}))
     return pd.concat(parts)
 
 def main():
-    d = pd.concat([load(SP500_FILE, 2), load(NASDAQ_FILE, 1)])
+    spells = pd.read_csv(MEMBERS_FILE, parse_dates=['MbrStartDt', 'MbrEndDt'])
+    d = pd.concat([load(SP500_FILE, 2, spells), load(NASDAQ_FILE, 1)])
     company = d.groupby('id').co.last()                                   # PERMNO -> PERMCO
     d = d.sort_values('key', ascending=False, kind='stable').drop_duplicates(['date', 'id'])   # S&P row wins
     ret, dv, key, nonus = (d.pivot(index='date', columns='id', values=v) for v in ['ret', 'dv', 'key', 'nonus'])
