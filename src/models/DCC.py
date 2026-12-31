@@ -221,26 +221,42 @@ class DCC:
             if np.any(sv <= 0) or sv.sum() >= 1:
                 raise ValueError('Starting values must satisfy alpha, beta > 0 and alpha + beta < 1.')
 
-        def run(x0):
+        def run(x0, scaled=False):
+            f, opts = func, dict(options or {})
+            if scaled:
+                # SciPy's SLSQP returns its starting point unchanged when the objective is very steep (gradient ~1e5);
+                # dividing the objective by its starting value restores a workable scale. ftol is rescaled so that the
+                # stopping rule is still |change in f| < ftol on the original scale.
+                s0 = max(abs(func(x0, *args)), 1.0)
+                f = lambda p, *a: func(p, *a) / s0
+                opts['ftol'] = opts.get('ftol', 1e-6 if tol is None else tol) / s0
+            if maxiter is not None:
+                opts['maxiter'] = maxiter
             with warnings.catch_warnings():
                 warnings.filterwarnings('ignore', 'Values in x were outside bounds during a minimize step',
                                         RuntimeWarning)
-                return minimize(func, x0, args=args, method=method,
-                                bounds=[(_MARGIN, 1 - _MARGIN)] * 2,
-                                constraints={'type': 'ineq', 'fun': lambda p: 1 - _MARGIN - p.sum()},
-                                tol=tol, options={**(options or {}), **({} if maxiter is None else {'maxiter': maxiter})})
+                opt = minimize(f, x0, args=args, method=method,
+                               bounds=[(_MARGIN, 1 - _MARGIN)] * 2,
+                               constraints={'type': 'ineq', 'fun': lambda p: 1 - _MARGIN - p.sum()},
+                               tol=None if scaled else tol, options=opts)
+            if scaled:
+                opt.fun *= s0
+            return opt
 
+        def stalled(opt, x0):
+            return np.max(np.abs(opt.x - x0)) <= 1e-8 or opt.fun >= 1e10
+
+        # SLSQP can report success without ever leaving its starting point. That is not an estimate: retry on a
+        # rescaled objective from the same start, then from other starting values.
         opt = run(sv)
-        # SLSQP can report success without ever leaving its starting point (or on the 1e10 penalty); that is not an
-        # estimate. Retry from other starting values and keep the first fit that moved to a finite likelihood.
-        for x0 in (np.array([0.01, 0.97]), np.array([0.1, 0.8])):
-            if np.max(np.abs(opt.x - sv)) > 1e-8 and opt.fun < 1e10:
+        for x0, scaled in ((sv, True), (np.array([0.01, 0.97]), True), (np.array([0.1, 0.8]), True)):
+            if not stalled(opt, sv):
                 break
-            warnings.warn(f'DCC optimization stayed at its starting values {sv}; retrying from {x0}', RuntimeWarning)
-            sv, opt = x0, run(x0)
-        else:
-            if np.max(np.abs(opt.x - sv)) <= 1e-8 or opt.fun >= 1e10:
-                opt.success, opt.message = False, 'optimizer did not move from its starting values'
+            warnings.warn(f'DCC optimization stayed at its starting values {sv}; retrying from {x0}'
+                          f'{" on a rescaled objective" if scaled else ""}', RuntimeWarning)
+            sv, opt = x0, run(x0, scaled)
+        if stalled(opt, sv):
+            opt.success, opt.message = False, 'optimizer did not move from its starting values'
 
         if not opt.success:
             warnings.warn(f'DCC optimization did not converge: {opt.message}', RuntimeWarning)
